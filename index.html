@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Minha Coleção de Carrinhos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#007aff">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f2f2f7;
+      color: #1c1c1e;
+    }
+
+    h1 {
+      text-align: center;
+      padding: 15px;
+      background-color: #ffffff;
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      border-bottom: 1px solid #d1d1d6;
+    }
+
+    form, .busca {
+      background: #ffffff;
+      padding: 15px;
+      margin: 10px;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    input, button {
+      width: 100%;
+      margin: 8px 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #d1d1d6;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      border-color: #007aff;
+      outline: none;
+      box-shadow: 0 0 5px rgba(0,122,255,0.3);
+    }
+
+    button {
+      background: #007aff;
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #005ecb;
+    }
+
+    h2 {
+      margin: 15px;
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .carro {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .carro img {
+      width: 70px;
+      height: auto;
+      margin-right: 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d1d6;
+      cursor: pointer;
+    }
+
+    .info {
+      display: flex;
+      align-items: center;
+      flex-grow: 1;
+    }
+
+    .info span {
+      font-size: 16px;
+      font-weight: 500;
+      color: #1c1c1e;
+    }
+
+    .acoes {
+      display: flex;
+      gap: 8px;
+      margin-left: 10px;
+    }
+
+    .btn-editar {
+      background: #34c759;
+    }
+    .btn-excluir {
+      background: #ff3b30;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.8);
+    }
+
+    .modal-content {
+      margin: 10% auto;
+      display: block;
+      max-width: 90%;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .close {
+      position: absolute;
+      top: 20px;
+      right: 30px;
+      color: #fff;
+      font-size: 30px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 20px; }
+      input, button { font-size: 14px; }
+      .info span { font-size: 14px; }
+      .carro img { width: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Minha Coleção 🚗</h1>
+  
+  <form id="form">
+    <input id="modelo" placeholder="Modelo" required>
+    <input id="marca" placeholder="Marca" required>
+    <input id="ano" placeholder="Ano" type="number">
+    <input id="foto" type="file" accept="image/*">
+    <button type="submit">Salvar</button>
+  </form>
+  
+  <div class="busca">
+    <h2>Buscar Carrinho</h2>
+    <input id="busca" placeholder="Digite modelo ou marca">
+  </div>
+  
+  <h2>Lista de Carrinhos</h2>
+  <div id="lista"></div>
+
+  <!-- Modal de imagem -->
+  <div id="imageModal" class="modal">
+    <span class="close" aria-label="Fechar">&times;</span>
+    <img class="modal-content" id="modalImg" alt="Imagem do carrinho">
+  </div>
+  
+  <script>
+    const lista = document.getElementById("lista");
+    const form = document.getElementById("form");
+    const busca = document.getElementById("busca");
+    let colecao = JSON.parse(localStorage.getItem("colecao")) || [];
+    let editIndex = null;
+
+    // Modal
+    const modal = document.getElementById("imageModal");
+    const modalImg = document.getElementById("modalImg");
+    const closeBtn = document.querySelector(".close");
+    closeBtn.onclick = () => { modal.style.display = "none"; };
+    window.onclick = (event) => { if (event.target === modal) modal.style.display = "none"; };
+
+    function renderLista(filtro = "") {
+      lista.innerHTML = "";
+      colecao
+        .filter(carro => 
+          carro.modelo.toLowerCase().includes(filtro.toLowerCase()) ||
+          carro.marca.toLowerCase().includes(filtro.toLowerCase())
+        )
+        .forEach((carro, index) => {
+          const div = document.createElement("div");
+          div.className = "carro";
+          
+          const infoDiv = document.createElement("div");
+          infoDiv.className = "info";
+          
+          if (carro.foto) {
+            const img = document.createElement("img");
+            img.src = carro.foto;
+            img.alt = `${carro.modelo} - ${carro.marca}`;
+            img.onclick = () => {
+              modal.style.display = "block";
+              modalImg.src = carro.foto;
+              modalImg.alt = `${carro.modelo} - ${carro.marca}`;
+            };
+            infoDiv.appendChild(img);
+          }
+          
+          const texto = document.createElement("span");
+          texto.textContent = `${carro.modelo} - ${carro.marca} (${carro.ano})`;
+          infoDiv.appendChild(texto);
+
+          const acoes = document.createElement("div");
+          acoes.className = "acoes";
+
+          const btnEditar = document.createElement("button");
+          btnEditar.textContent = "Editar";
+          btnEditar.className = "btn-editar";
+          btnEditar.onclick = () => carregarCarro(index);
+          
+          const btnExcluir = document.createElement("button");
+          btnExcluir.textContent = "Excluir";
+          btnExcluir.className = "btn-excluir";
+          btnExcluir.onclick = () => excluirCarro(index);
+          
+          acoes.appendChild(btnEditar);
+          acoes.appendChild(btnExcluir);
+
+          div.appendChild(infoDiv);
+          div.appendChild(acoes);
+          lista.appendChild(div);
+        });
+    }
+
+    function carregarCarro(index) {
+      const carro = colecao[index];
+      document.getElementById("modelo").value = carro.modelo;
+      document.getElementById("marca").value = carro.marca;
+      document.getElementById("ano").value = carro.ano;
+      // Não carregamos a foto no input por questões de segurança do navegador
+      editIndex = index;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function excluirCarro(index) {
+      if (confirm("Deseja realmente excluir este carrinho?")) {
+        colecao.splice(index, 1);
+        localStorage.setItem("colecao", JSON.stringify(colecao));
+        renderLista(busca.value);
+      }
+    }
+
+    renderLista();
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const modelo = document.getElementById("modelo").value.trim();
+      const marca = document.getElementById("marca").value.trim();
+      const ano = document.getElementById("ano").value.trim();
+      const fotoInput = document.getElementById("foto");
+
+      // Validação básica
+      if (!modelo || !marca) {
+        alert("Preencha modelo e marca.");
+        return;
+      }
+
+      // Se for novo cadastro, checa duplicidade
+      if (editIndex === null) {
+        const duplicado = colecao.some(c => 
+          c.modelo.toLowerCase() === modelo.toLowerCase() &&
+          c.marca.toLowerCase() === marca.toLowerCase()
+        );
+        if (duplicado) {
+          alert("Esse carrinho já está na coleção!");
+          return;
+        }
+      }
+
+      // Se houver nova foto, converte para Base64; senão mantém a existente (em edição) ou vazio (novo)
+      if (fotoInput.files.length > 0) {
+        const file = fotoInput.files[0];
+        const reader = new FileReader();
+        reader.onload = () => {
+          const fotoBase64 = reader.result;
+          salvarCarro({ modelo, marca, ano, foto: fotoBase64 });
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const fotoExistente = editIndex !== null ? (colecao[editIndex].foto || "") : "";
+        salvarCarro({ modelo, marca, ano, foto: fotoExistente });
+      }
+    });
+
+    function salvarCarro(carro) {
+      if (editIndex !== null) {
+        colecao[editIndex] = carro;
+        editIndex = null;
+      } else {
+        colecao.push(carro);
+      }
+      localStorage.setItem("colecao", JSON.stringify(colecao));
+      renderLista(busca.value);
+      form.reset();
+    }
+
+    busca.addEventListener("input", () => {
+      renderLista(busca.value);
+    });
+
+    // Service Worker (opcional, requer sw.js e manifest.json na raiz)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js")
+        .then(() => console.log("Service Worker registrado!"))
+        .catch(err => console.error("Erro no Service Worker:", err));
+    }
+  </script>
+</body>
+</html>
